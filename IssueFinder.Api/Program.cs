@@ -17,6 +17,9 @@ builder.Services.AddHttpClient<GitHubClient>(http =>
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapGet("/api/filters", () => FilterCatalog.All);
 
 app.MapGet("/api/issues", async (
