@@ -1,25 +1,40 @@
 using IssueFinder.Api.Issues;
-using System.Text.Json;
 
 namespace IssueFinder.Api.GitHub;
 
 public class GitHubClient(HttpClient http)
 {
-
     private const string SearchQuery = """
         query($q: String!, $after: String) {
-          search(type: ISSUE, query: $q, first: 100, after: $after) {
+          search(type: ISSUE, query: $q, first: 50, after: $after) {
             pageInfo { hasNextPage endCursor }
-            issueCount
             nodes {
-              ... on Issue { labels(first: 5) { nodes { name } } title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
-              ... on PullRequest { labels(first: 5) { nodes { name } } title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
+              ... on Issue {
+                number title url createdAt updatedAt
+                author { login }
+                comments { totalCount }
+                labels(first: 5) { nodes { name color } }
+                repository { ...repo }
+              }
+              ... on PullRequest {
+                number title url createdAt updatedAt
+                author { login }
+                comments { totalCount }
+                labels(first: 5) { nodes { name color } }
+                repository { ...repo }
+              }
             }
           }
         }
+
+        fragment repo on Repository {
+          nameWithOwner description stargazerCount pushedAt
+          primaryLanguage { name color }
+          repositoryTopics(first: 4) { nodes { topic { name } } }
+        }
         """;
 
-    public async Task<IEnumerable<IssueResult>> SearchAsync(IssueFilter filter, CancellationToken ct)
+    public async Task<SearchPage> SearchAsync(IssueFilter filter, CancellationToken ct)
     {
         var q = QueryBuilder.Build(filter);
         var minStars = filter.MinStars ?? 0;
@@ -28,9 +43,9 @@ public class GitHubClient(HttpClient http)
             : null;
 
         var results = new List<IssueResult>();
-        string? after = null;
+        var after = filter.After;
 
-        for (var page = 0; page < 3 && results.Count < 20; page++)
+        for (var page = 0; page < 6 && results.Count < 20; page++)
         {
             var response = await http.PostAsJsonAsync(
                 "graphql", new { query = SearchQuery, variables = new { q, after } }, ct);
@@ -40,15 +55,21 @@ public class GitHubClient(HttpClient http)
             var search = body?.Data?.Search
                 ?? throw new HttpRequestException("GitHub returned no search data");
 
-            results.AddRange(search.Nodes.Where(i =>
-                i.Repository.StargazerCount >= minStars &&
-                (since is null || i.Repository.PushedAt >= since)));
+            foreach (var issue in search.Nodes)
+            {
+                var repo = issue.Repository;
+                if (repo.StargazerCount < minStars || (since is not null && !(repo.PushedAt >= since)))
+                    continue;
 
-            if (!search.PageInfo.HasNextPage) break;
-            after = search.PageInfo.EndCursor;
+                if (results.Count(r => r.Repository.NameWithOwner == repo.NameWithOwner) < 2)
+                    results.Add(issue);
+            }
+
+            after = search.PageInfo.HasNextPage ? search.PageInfo.EndCursor : null;
+            if (after is null) break;
         }
 
-        return results.Take(20);
+        return new SearchPage(results, after);
     }
 
     private record SearchResponse(SearchData? Data);
