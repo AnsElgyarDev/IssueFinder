@@ -20,6 +20,6 @@ app.MapGet("/api/filters", () => FilterCatalog.All);
 
 app.MapGet("/api/issues", (
     [AsParameters] IssueFilter filter, GitHubClient github, CancellationToken ct) =>
-        github.SearchAsync(QueryBuilder.Build(filter), ct));
+github.SearchAsync(filter, ct));
 
 app.Run();
