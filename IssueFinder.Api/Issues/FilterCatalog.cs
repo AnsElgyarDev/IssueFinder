@@ -10,8 +10,11 @@ public static class FilterCatalog
     [
         Select("type", "Type", ("issue", "Issues"), ("pr", "Pull Requests")),
         Select("state", "State", ("open", "Open"), ("closed", "Closed")),
-        Select("language", "Language",
-            ("java", "Java"), ("csharp", "C#"), ("python", "Python"), ("typescript", "TypeScript")),
+       Select("language", "Language",
+            ("java", "Java"), ("csharp", "C#"), ("python", "Python"),
+            ("typescript", "TypeScript"), ("javascript", "JavaScript"), ("go", "Go"),
+            ("rust", "Rust"), ("cpp", "C++"), ("c", "C"), ("php", "PHP"),
+            ("kotlin", "Kotlin"), ("swift", "Swift"), ("ruby", "Ruby"), ("dart", "Dart")),
         Multi("label", "Labels",
             ("good first issue", "Good first issue"), ("help wanted", "Help wanted"), ("bug", "Bug")),
         Select("assignee", "Assignee", ("none", "Unassigned")),

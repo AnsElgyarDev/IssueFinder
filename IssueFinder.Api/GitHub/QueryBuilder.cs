@@ -14,7 +14,7 @@ public static class QueryBuilder
             "archived:false"
         };
 
-        if (IsSafe(f.Language)) query.Add($"language:{f.Language}");
+        if (IsSafe(f.Language)) query.Add($"language:\"{f.Language}\"");
         if (IsSafe(f.Author)) query.Add($"author:{f.Author}");
         if (f.Assignee == "none") query.Add("no:assignee");
 
