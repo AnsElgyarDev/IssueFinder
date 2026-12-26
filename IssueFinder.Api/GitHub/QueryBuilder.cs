@@ -23,7 +23,8 @@ public static class QueryBuilder
 
         var sort = f.Sort is "updated-desc" or "comments-desc" ? f.Sort : "created-desc";
         query.Add($"sort:{sort}");
-
+        query.Add("-label:question -label:translation -label:duplicate -label:invalid");
+        
         return string.Join(' ', query);
     }
 

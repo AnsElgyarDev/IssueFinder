@@ -12,8 +12,8 @@ public class GitHubClient(HttpClient http)
             pageInfo { hasNextPage endCursor }
             issueCount
             nodes {
-              ... on Issue { title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
-              ... on PullRequest { title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
+              ... on Issue { labels(first: 5) { nodes { name } } title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
+              ... on PullRequest { labels(first: 5) { nodes { name } } title url createdAt repository { nameWithOwner stargazerCount pushedAt } }
             }
           }
         }
